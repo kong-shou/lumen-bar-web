@@ -24,7 +24,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp -r index.html style.css main.js vendor docs _site/
+          cp index.html style.css main.js _site/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

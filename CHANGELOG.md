@@ -2,9 +2,22 @@
 
 All notable changes to the **LumenBar** landing page will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-12
+
+### Added
+- **全新光学玻璃单页重制 / Full Optical Glass Redesign**: 完全重构 `index.html`、`style.css` 与 `main.js`，全面对齐 LumenBar v0.3.0 的原生视觉语言与功能特性。
+- **交互式 Windows 11 任务栏模拟器 / Interactive Taskbar Simulator**: 支持 48 频段实时频谱、6 种光学频谱样式、4 套光学配色（含封面动态取色）、3 种布局形态、顺时针流光边框进度、双语逐字卡拉 OK 歌词（行内 / 上方悬浮 / 关闭）、多音源拖动混音抽屉及右键实体光学控制面板。
+- **可选 Web Audio 模拟节拍音效 / Optional Web Audio Synth Beat**: 零外部音频文件依赖，支持一键开启轻柔合成器节拍与星夜拨弦。
+- **六重光学频谱实时画廊 / Live 6-Style Spectrum Gallery**: 6 张动态玻璃卡片同步渲染全部光学频谱样式，点击可实时联动顶部任务栏模拟器。
+- **双语文档补齐 / Bilingual Documentation**: 新增 `README.en.md`，并更新 `README.md` 与 GitHub Pages 自动部署工作流。
+
+### Changed
+- **彻底零依赖化 / Zero External Dependencies**: 移除旧版 `vendor/` 第三方动画库与旧预览图，改用纯原生 HTML5 / CSS3 / Canvas 2D / Web Audio API 实现，支持直接离线双击打开并保持 `prefers-reduced-motion` 与 `?static=1` 静态降级。
 
 ## [1.0.0] - 2026-12-13
 

@@ -1,533 +1,721 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="auto">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LumenBar · 把一束光，停进任务栏</title>
-<meta name="description" content="LumenBar 是一款用纯 Rust 与 Direct2D 写的 Windows 11 任务栏光学音频频谱与媒体控制条。实时 48 频段频谱、流光进度、逐字歌词、多音源音量，单文件约 2 MB。" />
-<meta name="theme-color" content="#05050A" />
-<meta property="og:title" content="LumenBar · 把一束光，停进任务栏" />
-<meta property="og:description" content="Windows 11 任务栏里的实时音频频谱与媒体控制条。纯 Rust，零 WebView，单文件约 2 MB。" />
-<meta property="og:image" content="https://kong-shou.github.io/lumen-bar-web/docs/preview.jpg" />
-<meta property="og:type" content="website" />
-<meta name="twitter:card" content="summary_large_image" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141419'/%3E%3Crect x='8' y='15' width='3.4' height='9' rx='1.7' fill='%23FFC978'/%3E%3Crect x='14.3' y='9' width='3.4' height='15' rx='1.7' fill='%23C39BFF'/%3E%3Crect x='20.6' y='18' width='3.4' height='6' rx='1.7' fill='%238CA7FF'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumenBar · Windows 11 任务栏光学音频频谱与媒体控制条</title>
+  <meta name="description" content="LumenBar 是一款使用纯 Rust 与 Win32 / Direct3D 11 / Direct2D 1 / DirectComposition 编写的 Windows 11 任务栏光学音频频谱与媒体控制条，单文件约 2 MB，零 WebView 依赖。" />
+  <meta name="theme-color" content="#070912" />
+  <meta property="og:title" content="LumenBar · Windows 11 任务栏光学音频频谱与媒体控制条" />
+  <meta property="og:description" content="纯 Rust + Direct2D / DirectComposition，48 频段实时光学频谱、流光边框进度、逐字双语歌词与多音源混音抽屉。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23739eff'/%3E%3Cstop offset='52%25' stop-color='%23bd7aff'/%3E%3Cstop offset='100%25' stop-color='%23ffdb7a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Crect x='14' y='28' width='6' height='18' rx='3' fill='%23739eff'/%3E%3Crect x='24' y='16' width='6' height='32' rx='3' fill='%239b8cff'/%3E%3Crect x='34' y='22' width='6' height='24' rx='3' fill='%23bd7aff'/%3E%3Crect x='44' y='18' width='6' height='28' rx='3' fill='%23ffdb7a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
 
-<!-- ───────────────────────────── 导航 ───────────────────────────── -->
-<header class="nav" id="nav">
-  <a class="nav-brand" href="#top" aria-label="LumenBar 首页">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="7.5" y="16" width="3.6" height="9" rx="1.8" />
-      <rect x="14.2" y="8.5" width="3.6" height="16.5" rx="1.8" />
-      <rect x="20.9" y="18.5" width="3.6" height="6.5" rx="1.8" />
-    </svg>
-    <span>LumenBar</span>
-  </a>
-  <nav class="nav-links" aria-label="页面导航">
-    <a href="#forms">形态</a>
-    <a href="#spectrum">光谱</a>
-    <a href="#lyrics">歌词</a>
-    <a href="#sources">音源</a>
-    <a href="#install">安装</a>
-  </nav>
-  <a class="btn btn-sm" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
-    下载 <span class="num">v0.3.0</span>
-  </a>
-</header>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="LumenBar 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <rect x="3" y="13" width="4" height="12" rx="2" fill="var(--accent-1)" />
+            <rect x="10" y="6" width="4" height="20" rx="2" fill="var(--accent-2)" />
+            <rect x="17" y="10" width="4" height="15" rx="2" fill="var(--accent-2)" />
+            <rect x="24" y="7" width="4" height="18" rx="2" fill="var(--accent-3)" />
+          </svg>
+        </span>
+        <span class="brand-name">LumenBar</span>
+        <span class="version-pill">v0.3.0</span>
+      </a>
 
-<main id="top">
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#simulator">交互体验</a>
+        <a href="#spectrums">光学频谱</a>
+        <a href="#features">核心特性</a>
+        <a href="#gestures">手势指南</a>
+        <a href="#download">下载构建</a>
+        <a href="#changelog">更新日志</a>
+      </nav>
 
-  <!-- ───────────────────────────── 首屏 ───────────────────────────── -->
-  <section class="hero" id="hero">
-    <div class="hero-inner">
-      <p class="kicker rise">Windows 11 · 纯 Rust · 单文件约 2 MB · 零 WebView</p>
-      <h1 class="hero-title">
-        <span class="line"><span>把一束光，</span></span>
-        <span class="line"><span>停进任务栏。</span></span>
-      </h1>
-      <div class="hero-row">
-        <p class="hero-sub rise">
-          极简高颜值的 Windows 11 任务栏光学音频频谱与媒体控制条。<br class="wide" />
-          实时频谱、流光进度、逐字歌词、多音源音量，收进一个圆角光条里。
-        </p>
-        <div class="hero-cta rise">
-          <a class="btn btn-primary" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 15.5h12" /></svg>
-            下载 Windows 版
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener">在 GitHub 上查看</a>
-          <span class="cta-note">免安装 · 解压即用 · MIT</span>
-        </div>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
+          立即下载
+        </a>
       </div>
     </div>
+  </header>
 
-    <!-- 装置：一块真的任务栏 -->
-    <div class="device" id="device" data-lyric="floating">
-      <div class="wall" aria-hidden="true">
-        <div class="wall-beam"></div>
-        <div class="wall-grain"></div>
-        <div class="wall-now" id="wallNow">
-          <div class="wall-art"><i class="cover-art"></i></div>
-          <div class="wall-lyric" id="wallLyric">
-            <span class="wl-line">让光替声音说话</span>
-            <span class="wl-sub">Let the light speak for the sound</span>
+  <main id="top">
+    <!-- Hero + Interactive Windows 11 Taskbar Simulator -->
+    <section class="hero" id="simulator">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="badge-row">
+            <span class="meta-badge"><span class="dot"></span>纯 Rust · Win32 + Direct2D 1 + DirectComposition</span>
+            <span class="meta-badge">单文件 ~2 MB · 零 WebView</span>
+            <span class="meta-badge">Windows 11 原生停靠</span>
           </div>
-        </div>
-      </div>
-
-      <div class="taskbar" id="taskbar">
-        <span class="tb-start" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-
-        <!-- LumenBar 本体 -->
-        <div class="pill" id="pill" tabindex="0" role="button"
-             aria-label="LumenBar 演示条：右键打开控制面板，点击频谱切换样式">
-          <div class="pill-rim" aria-hidden="true"></div>
-          <div class="cover" aria-hidden="true"><i class="cover-art"></i></div>
-          <div class="pmeta">
-            <span class="ptitle">夜航星</span>
-            <span class="psub">不才 · 单曲</span>
-            <span class="inlyric" id="inlyric" aria-hidden="true">让光替声音说话</span>
-          </div>
-          <div class="specwrap"><canvas class="spec" id="pillSpec" width="320" height="72"></canvas></div>
-          <div class="pctl">
-            <button class="ico" data-act="prev" aria-label="上一曲"><svg viewBox="0 0 16 16"><path d="M4 3v10M12.5 3.4 6.8 8l5.7 4.6z" /></svg></button>
-            <button class="ico play" data-act="play" aria-label="播放 / 暂停"><svg viewBox="0 0 16 16" id="playIcon"><path d="M6 3.6 12.2 8 6 12.4z" /></svg></button>
-            <button class="ico" data-act="next" aria-label="下一曲"><svg viewBox="0 0 16 16"><path d="M12 3v10M3.5 3.4 9.2 8l-5.7 4.6z" /></svg></button>
-          </div>
-          <button class="ico caret" data-act="drawer" aria-label="打开控制面板">
-            <svg viewBox="0 0 16 16"><path d="m4.5 9.5 3.5-3.5 3.5 3.5" /></svg>
-          </button>
-        </div>
-
-        <span class="tb-apps" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-
-        <div class="tb-right" aria-hidden="true">
-          <svg class="tray" viewBox="0 0 20 20"><path d="M3 9.6a10 10 0 0 1 14 0M5.8 12.2a6.4 6.4 0 0 1 8.4 0" /><circle cx="10" cy="15" r="1.1" fill="currentColor" stroke="none" /></svg>
-          <svg class="tray" viewBox="0 0 20 20"><path d="M4 8v4h2.4L11 15.6V4.4L6.4 8z" /><path d="M13.6 7.4a3.6 3.6 0 0 1 0 5.2" /></svg>
-          <span class="tb-clock"><b>21:04</b><em>2026/12/13</em></span>
-        </div>
-      </div>
-
-    </div>
-
-    <p class="device-hint">
-      <span class="dot"></span>右键光条（或点 ↑）打开它真实的面板 · 点频谱换样式 · <kbd>Alt</kbd> + 拖动挪位置
-    </p>
-  </section>
-
-  <!-- ───────────────────────────── 形态 ───────────────────────────── -->
-  <section class="section" id="forms">
-    <div class="wrap">
-      <p class="eyebrow reveal">01 — 形态</p>
-      <h2 class="h2 reveal">同一条光，<br />三种宽度</h2>
-      <p class="lede reveal">不是三个界面互换，是同一条光条在 <span class="num">280 ms</span> 里收拢或舒展。下面是三种形态的真实宽度。</p>
-
-      <ol class="widths" id="widths">
-        <li class="wr reveal" data-layout="standard">
-          <div class="wr-meta">
-            <h3>标准平铺 <span class="wr-size">456 × 46</span></h3>
-            <p>封面、歌名、频谱、控制与音源入口全部展开，把任务栏当作真正的播放器停靠位。</p>
-          </div>
-          <div class="wr-bench">
-            <span class="wr-bar">
-              <span class="form-pill" data-layout="standard">
-                <i class="fp-cover"></i>
-                <span class="fp-text"><b>夜航星</b><em>不才</em></span>
-                <span class="fp-bars" aria-hidden="true">
-                  <i style="--h:.34"></i><i style="--h:.62"></i><i style="--h:.92"></i><i style="--h:.7"></i>
-                  <i style="--h:.46"></i><i style="--h:.8"></i><i style="--h:.55"></i><i style="--h:.3"></i>
-                  <i style="--h:.66"></i><i style="--h:.88"></i><i style="--h:.42"></i><i style="--h:.58"></i>
-                </span>
-                <span class="fp-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
-              </span>
-            </span>
-          </div>
-        </li>
-        <li class="wr reveal" data-layout="optical">
-          <div class="wr-meta">
-            <h3>光学主角 <span class="wr-size">236 × 46</span></h3>
-            <p>平时只留封面与频谱两个主角，悬停或切歌时媒体控制区才丝滑展开，松手又收回去。</p>
-          </div>
-          <div class="wr-bench">
-            <span class="wr-bar">
-              <span class="form-pill" data-layout="optical">
-                <i class="fp-cover"></i>
-                <span class="fp-text"><b>夜航星</b><em>不才</em></span>
-                <span class="fp-bars" aria-hidden="true">
-                  <i style="--h:.44"></i><i style="--h:.74"></i><i style="--h:.96"></i><i style="--h:.6"></i>
-                  <i style="--h:.82"></i><i style="--h:.5"></i><i style="--h:.7"></i><i style="--h:.38"></i>
-                </span>
-                <span class="fp-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
-              </span>
-            </span>
-          </div>
-        </li>
-        <li class="wr reveal" data-layout="compact">
-          <div class="wr-meta">
-            <h3>极简紧凑 <span class="wr-size">156 × 46</span></h3>
-            <p>最小宽度常驻任务栏。开启行内歌词后，歌名区域直接复用，一个字都不多占。</p>
-          </div>
-          <div class="wr-bench">
-            <span class="wr-bar">
-              <span class="form-pill" data-layout="compact">
-                <i class="fp-cover"></i>
-                <span class="fp-text"><b>夜航星</b><em>不才</em></span>
-                <span class="fp-bars" aria-hidden="true">
-                  <i style="--h:.5"></i><i style="--h:.8"></i><i style="--h:.62"></i><i style="--h:.9"></i>
-                  <i style="--h:.4"></i><i style="--h:.72"></i>
-                </span>
-                <span class="fp-ctl" aria-hidden="true"><i></i><i></i><i></i></span>
-              </span>
-            </span>
-          </div>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 光谱 ───────────────────────────── -->
-  <section class="section section-dark" id="spectrum">
-    <div class="wrap">
-      <p class="eyebrow reveal">02 — 光谱</p>
-      <h2 class="h2 reveal">六种光谱，<br />同一份 48 频段的呼吸</h2>
-      <p class="lede reveal">WASAPI Loopback 每帧算出的 48 个频段，被六种方式重新讲一遍。点一个，首屏那条光也会跟着换。</p>
-
-      <div class="visualizer reveal">
-        <div class="viz-head">
-          <span class="viz-name" id="vizName">棱镜光柱</span>
-          <span class="viz-meta"><i class="live"></i>48 bands · WASAPI loopback</span>
-        </div>
-        <canvas id="vizStage" class="viz-canvas" width="1600" height="520"></canvas>
-        <div class="viz-foot">
-          <span id="vizDesc">实心光柱从底部长出来，峰值点单独浮在柱尖上。</span>
-          <span class="viz-tip">点下面的卡片切换</span>
-        </div>
-      </div>
-
-      <div class="styles" id="styleGrid"></div>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 歌词 ───────────────────────────── -->
-  <section class="section" id="lyrics">
-    <div class="wrap lyric-wrap">
-      <div class="lyric-copy">
-        <p class="eyebrow reveal">03 — 歌词</p>
-        <h2 class="h2 reveal">歌词不是滚动，<br />是扫光</h2>
-        <p class="lede reveal">
-          网易云的 <span class="num">YRC</span>、酷狗的 <span class="num">KRC</span> 里的逐字时间戳被完整解出来，
-          唱到哪个字，光就走到哪个字。第二行跟着走的是翻译。
-        </p>
-        <ul class="ticks reveal">
-          <li>本地队列直读，不走网络也能逐字</li>
-          <li>其他播放器自动走网易云 / 酷狗 / LrcApi / LRCLIB</li>
-          <li>右键一键重载换源，缓存可跳过</li>
-          <li><span class="num">±0.5 s</span> 手动校准，卡拉 OK 扫光可关</li>
-        </ul>
-        <div class="seg reveal" id="segLyricDemo" role="group" aria-label="歌词展示模式">
-          <button data-lyric="inline" aria-pressed="false">行内</button>
-          <button data-lyric="floating" aria-pressed="true">上方悬浮</button>
-          <button data-lyric="off" aria-pressed="false">关闭</button>
-        </div>
-      </div>
-
-      <div class="lyric-stage reveal" id="lyricStage" data-lyric="floating">
-        <div class="ls-wall" aria-hidden="true"></div>
-
-        <div class="ls-float" id="lsFloat">
-          <div class="ly-line" data-p="0">
-            <span class="ly-inner">
-              <span class="ly-base">让光替声音说话</span>
-              <span class="ly-fill" aria-hidden="true">让光替声音说话</span>
-            </span>
-          </div>
-          <div class="ly-line ly-line-sm" data-p="0">
-            <span class="ly-inner">
-              <span class="ly-base">Let the light speak for the sound</span>
-              <span class="ly-fill" aria-hidden="true">Let the light speak for the sound</span>
-            </span>
-          </div>
-        </div>
-
-        <div class="ls-taskbar">
-          <div class="ls-pill">
-            <i class="fp-cover"></i>
-            <span class="ls-lyric" id="lsInline">
-              <span class="ly-line ly-line-inline" data-p="0">
-                <span class="ly-inner">
-                  <span class="ly-base">让光替声音说话</span>
-                  <span class="ly-fill" aria-hidden="true">让光替声音说话</span>
-                </span>
-              </span>
-            </span>
-          </div>
-        </div>
-        <p class="ls-caption" id="lsCaption">上方悬浮：桌面干净，歌词浮在任务栏之上</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 音源 ───────────────────────────── -->
-  <section class="section" id="sources">
-    <div class="wrap source-wrap">
-      <div class="source-copy">
-        <p class="eyebrow reveal">04 — 音源</p>
-        <h2 class="h2 reveal">谁在响，<br class="narrow" />就单独调它</h2>
-        <p class="lede reveal">
-          通过 <span class="num">IAudioSessionManager2</span> 枚举每个正在出声的会话，抽屉按稳定顺序排好。
-          插拔耳机、蓝牙音箱、显示器音频，后台一次瞬时重连，不用重启应用。
-        </p>
-        <ul class="ticks reveal">
-          <li>点击胶囊：静音 / 取消静音</li>
-          <li>左右拖动：直接调这一路的音量</li>
-          <li>滚轮：<span class="num">±5%</span> 微调，<span class="num">25 ms</span> 内响应</li>
-          <li>悬停抽屉时锁定顺序，不再抖动</li>
-        </ul>
-        <p class="hint reveal">这几颗胶囊真的能拖。</p>
-      </div>
-
-      <div class="drawer reveal" id="drawer">
-        <div class="drawer-head"><span>音源</span><em>3 个正在出声</em></div>
-        <div class="caps" id="caps"></div>
-        <div class="drawer-foot" id="drawerFoot">把指针放到胶囊上，再滑动或滚轮</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 轻 ───────────────────────────── -->
-  <section class="section section-metrics" id="weight">
-    <div class="wrap">
-      <p class="eyebrow reveal">05 — 分量</p>
-      <h2 class="h2 reveal">轻到不像有界面</h2>
-      <p class="lede reveal">没有 Electron，没有 WebView，没有前端框架。只有一个 exe、一个 Direct2D 合成层，和一张从任务栏长出来的圆角。</p>
-
-      <div class="metrics">
-        <div class="metric reveal"><b data-count="2" data-dec="0">2</b><i>MB</i><span>发布版单文件</span></div>
-        <div class="metric reveal"><b data-count="48">48</b><i>频段</i><span>每帧 FFT 实时频谱</span></div>
-        <div class="metric reveal"><b data-count="0">0</b><i>WebView</i><span>零前端框架依赖</span></div>
-        <div class="metric reveal"><b data-count="280">280</b><i>ms</i><span>布局形变过渡</span></div>
-      </div>
-
-      <div class="stack reveal">
-        <div class="stack-row">
-          <span class="stack-label">语言与运行时</span>
-          <span class="chips-static"><b>Rust 2021</b><b>Win32</b><b>WASAPI</b><b>WinRT SMTC</b></span>
-        </div>
-        <div class="stack-row">
-          <span class="stack-label">渲染</span>
-          <span class="chips-static"><b>Direct3D 11</b><b>Direct2D 1</b><b>DirectComposition</b><b>DirectWrite</b></span>
-        </div>
-        <div class="stack-row">
-          <span class="stack-label">声音与歌词</span>
-          <span class="chips-static"><b>Loopback 48 频段</b><b>YRC / LRC</b><b>KRC 解密</b><b>UIA 进度</b></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 手势 ───────────────────────────── -->
-  <section class="section" id="gestures">
-    <div class="wrap">
-      <p class="eyebrow reveal">06 — 手势</p>
-      <h2 class="h2 reveal">十种手势，<br />都长在同一个光条上</h2>
-      <p class="lede reveal">不用记快捷键，也不用打开设置窗口。手指落在哪里，就调那里。</p>
-      <ul class="gestures" id="gestureList"></ul>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 安装 ───────────────────────────── -->
-  <section class="section section-install" id="install">
-    <div class="wrap">
-      <p class="eyebrow reveal">07 — 安装</p>
-      <h2 class="h2 reveal">三步，然后它就在那儿了</h2>
-
-      <div class="install-grid">
-        <ol class="steps">
-          <li class="reveal"><span class="step-no">01</span><div><h3>下载压缩包</h3><p><code>lumen-bar-windows-x64.zip</code>，附带 <code>.sha256</code> 校验文件。</p></div></li>
-          <li class="reveal"><span class="step-no">02</span><div><h3>解压，双击</h3><p>免安装，解压到任意目录，运行 <code>lumen-bar.exe</code> 即停靠任务栏。</p></div></li>
-          <li class="reveal"><span class="step-no">03</span><div><h3>右键调成你的样子</h3><p>模式、光谱、背景图、歌词、停靠屏幕、语言、开机自启，全在那块光学面板里。</p></div></li>
-        </ol>
-
-        <div class="download-card reveal">
-          <div class="dc-glow" aria-hidden="true"></div>
-          <div class="dc-body">
-            <svg class="dc-mark" viewBox="0 0 64 64" aria-hidden="true">
-              <rect x="4" y="4" width="56" height="56" rx="17" fill="#15151c" stroke="url(#rim)">
-                <animate attributeName="stroke-opacity" values=".5;1;.5" dur="4s" repeatCount="indefinite" />
-              </rect>
-              <rect x="15" y="34" width="5" height="14" rx="2.5" fill="url(#bg1)" />
-              <rect x="23.5" y="24" width="5" height="24" rx="2.5" fill="url(#bg1)" />
-              <rect x="32" y="16" width="5" height="32" rx="2.5" fill="url(#bg1)" />
-              <rect x="40.5" y="27" width="5" height="21" rx="2.5" fill="url(#bg1)" />
-              <circle cx="34.5" cy="9" r="2" fill="#FFC978" />
-              <defs>
-                <linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#FFD79B" /><stop offset=".55" stop-color="#C39BFF" /><stop offset="1" stop-color="#8CA7FF" />
-                </linearGradient>
-                <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#FFC978" /><stop offset=".5" stop-color="#B98CFF" /><stop offset="1" stop-color="#7C9BFF" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <h3>LumenBar <span class="num">v0.3.0</span></h3>
-            <p class="dc-sub">Windows 10 / 11 · x64 · 免安装</p>
-            <a class="btn btn-primary btn-wide" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 15.5h12" /></svg>
-              下载 lumen-bar-windows-x64.zip
+          <h1 class="hero-title">
+            把实时光学声景，<br />
+            <span class="gradient-text">无缝融进 Windows 11 任务栏</span>
+          </h1>
+          <p class="hero-subtitle">
+            LumenBar 原生驻留于任务栏空白区，将 WASAPI 48 频段实时频谱、顺时针流光边框进度、逐字双语卡拉 OK 歌词、SMTC 媒体控制与多音源音量抽屉，凝练于一条极简通透的光学玻璃条之中。
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              下载 Windows x64 (v0.3.0)
             </a>
-            <div class="dc-links">
-              <a href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip.sha256">SHA-256</a>
-              <span>·</span>
-              <a href="https://github.com/kong-shou/lumen-bar/releases" target="_blank" rel="noopener">全部版本</a>
-              <span>·</span>
-              <a href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener">源码</a>
+            <a class="btn btn-glass btn-lg" href="https://github.com/kong-shou/lumen-bar/releases" target="_blank" rel="noopener noreferrer">
+              查看全部 Releases
+            </a>
+            <button type="button" class="btn btn-glass btn-lg" id="btn-audio-toggle" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span id="audio-toggle-label">开启模拟节拍音效</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Desktop & Taskbar Stage -->
+        <div class="stage-shell" aria-label="Windows 11 任务栏实时交互模拟器">
+          <div class="stage-desktop">
+            <div class="desktop-wallpaper" aria-hidden="true"></div>
+
+            <!-- Toast feedback (matches LumenBar toast) -->
+            <div class="lumen-toast" id="lumen-toast" role="status" aria-live="polite"></div>
+
+            <!-- Floating Lyrics Above Taskbar -->
+            <div class="floating-lyrics" id="floating-lyrics" hidden>
+              <div class="floating-lyric-line">
+                <span class="karaoke-wrap" id="floating-karaoke-wrap">
+                  <span class="karaoke-base" id="floating-lyric-base"></span>
+                  <span class="karaoke-sweep" id="floating-lyric-sweep"></span>
+                </span>
+              </div>
+              <div class="floating-lyric-trans" id="floating-lyric-trans"></div>
+            </div>
+
+            <!-- Optical Right-Click Control Panel -->
+            <aside class="optical-menu" id="optical-menu" hidden aria-label="LumenBar 实体光学控制面板">
+              <div class="menu-header">
+                <div class="menu-title-group">
+                  <span class="menu-title">LumenBar 光学控制面板</span>
+                  <span class="menu-sub">Direct2D 实体不透明菜单模拟</span>
+                </div>
+                <button type="button" class="menu-close" id="menu-close" aria-label="关闭控制面板">×</button>
+              </div>
+
+              <div class="menu-section">
+                <span class="menu-label">布局模式</span>
+                <div class="chip-group" data-group="layout">
+                  <button type="button" class="chip active" data-layout="standard">标准平铺</button>
+                  <button type="button" class="chip" data-layout="optical">光学主角</button>
+                  <button type="button" class="chip" data-layout="compact">极简紧凑</button>
+                </div>
+              </div>
+
+              <div class="menu-section">
+                <span class="menu-label">光学频谱样式 (6 种)</span>
+                <div class="chip-group" data-group="style">
+                  <button type="button" class="chip active" data-style="prism">棱镜光柱</button>
+                  <button type="button" class="chip" data-style="aurora">极光双波</button>
+                  <button type="button" class="chip" data-style="filaments">光子丝弦</button>
+                  <button type="button" class="chip" data-style="stardust">星尘光阵</button>
+                  <button type="button" class="chip" data-style="liquid">液态玻璃</button>
+                  <button type="button" class="chip" data-style="pulse">星轨脉冲</button>
+                </div>
+              </div>
+
+              <div class="menu-section">
+                <span class="menu-label">细节开关 & 灵敏度</span>
+                <div class="chip-group">
+                  <button type="button" class="chip active" id="toggle-spectrum-chip">频谱开关: 开</button>
+                  <button type="button" class="chip active" id="toggle-mirror-chip">镜面倒影: 开</button>
+                  <button type="button" class="chip active" id="toggle-pulse-chip">窗口闪动: 开</button>
+                  <button type="button" class="chip active" id="toggle-dnd-chip">全屏免打扰: 开</button>
+                </div>
+                <label class="slider-row" for="sensitivity-slider">
+                  <span>频谱灵敏度</span>
+                  <input type="range" id="sensitivity-slider" min="0.5" max="1.8" step="0.05" value="1.0" />
+                  <strong id="sensitivity-value">1.00x</strong>
+                </label>
+              </div>
+
+              <div class="menu-section">
+                <span class="menu-label">光学配色主题</span>
+                <div class="chip-group" data-group="theme">
+                  <button type="button" class="chip active" data-theme="auto">封面动态取色</button>
+                  <button type="button" class="chip" data-theme="starlight">星夜流金</button>
+                  <button type="button" class="chip" data-theme="aurora">极光棱镜</button>
+                  <button type="button" class="chip" data-theme="amber">琥珀暖光</button>
+                </div>
+              </div>
+
+              <div class="menu-section">
+                <span class="menu-label">双语逐字歌词</span>
+                <div class="chip-group" data-group="lyrics">
+                  <button type="button" class="chip active" data-lyrics="inline">任务栏内歌词</button>
+                  <button type="button" class="chip" data-lyrics="floating">上方悬浮歌词</button>
+                  <button type="button" class="chip" data-lyrics="off">不显示歌词</button>
+                  <button type="button" class="chip active" id="toggle-trans-chip">中文翻译: 开</button>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Desktop Hint -->
+            <div class="stage-hint">
+              <span>提示：点击封面切布局 · 点击/滚轮频谱切样式 · 滚轮歌名切媒体源 · 右键光条呼出控制面板</span>
+            </div>
+
+            <!-- Simulated Windows 11 Taskbar -->
+            <div class="win11-taskbar" id="win11-taskbar">
+              <!-- Left Blank Zone: LumenBar Docked Here -->
+              <div class="taskbar-left-zone">
+                <div class="lumen-pill" id="lumen-pill" data-layout="standard" tabindex="0" title="右键打开光学控制面板">
+                  <!-- Clockwise Optical Border Progress SVG -->
+                  <svg class="border-progress-svg" id="border-progress-svg" aria-hidden="true">
+                    <rect class="border-track" x="1" y="1" rx="13" ry="13" />
+                    <rect class="border-fill" id="border-progress-rect" x="1" y="1" rx="13" ry="13" />
+                  </svg>
+
+                  <!-- Album Art (click to cycle layout) -->
+                  <button type="button" class="pill-art" id="pill-art" title="左键点击切换布局模式">
+                    <span class="art-vinyl" id="art-visual"></span>
+                  </button>
+
+                  <!-- Track Info / Inline Karaoke Lyrics (wheel to switch SMTC app) -->
+                  <div class="pill-info" id="pill-info" title="滚动鼠标滚轮切换活跃媒体应用">
+                    <div class="pill-title-row">
+                      <span class="pill-title" id="pill-title">星降る海</span>
+                      <span class="app-tag" id="pill-app-tag">网易云</span>
+                    </div>
+                    <div class="pill-sub-row">
+                      <span class="karaoke-wrap inline-karaoke" id="inline-karaoke-wrap">
+                        <span class="karaoke-base" id="inline-lyric-base"></span>
+                        <span class="karaoke-sweep" id="inline-lyric-sweep"></span>
+                      </span>
+                      <span class="pill-artist" id="pill-artist" hidden>Aqu3ra feat. 早見沙織</span>
+                    </div>
+                  </div>
+
+                  <!-- Transport Controls -->
+                  <div class="pill-controls" id="pill-controls">
+                    <button type="button" class="icon-btn" id="btn-prev" aria-label="上一曲" title="上一曲">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M3.5 3.5h1.5v9H3.5zm2.5 4.5 6.5-4.5v9z"/></svg>
+                    </button>
+                    <button type="button" class="icon-btn play-btn" id="btn-play" aria-label="播放/暂停" title="播放 / 暂停">
+                      <svg id="icon-pause" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><rect x="3.5" y="3" width="3" height="10" rx="1"/><rect x="9.5" y="3" width="3" height="10" rx="1"/></svg>
+                      <svg id="icon-play" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" hidden><path d="M4.5 3.2 13 8l-8.5 4.8z"/></svg>
+                    </button>
+                    <button type="button" class="icon-btn" id="btn-next" aria-label="下一曲" title="下一曲">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M11 3.5h1.5v9H11zM3.5 3.5 10 8l-6.5 4.5z"/></svg>
+                    </button>
+                  </div>
+
+                  <!-- Spectrum Canvas -->
+                  <div class="pill-spectrum-wrap" id="pill-spectrum-wrap" title="左键点击或滚轮切换 6 种光学频谱样式">
+                    <canvas id="hero-spectrum" width="240" height="56"></canvas>
+                  </div>
+
+                  <!-- Micro Buttons: Spectrum Toggle (v0.3.0), Theme Dot, Drawer Toggle -->
+                  <div class="pill-micro-actions">
+                    <button type="button" class="micro-btn active" id="btn-spectrum-toggle" aria-label="开关频谱显示" title="开启 / 关闭频谱显示">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <line x1="3.5" y1="12" x2="3.5" y2="7" />
+                        <line x1="8" y1="12" x2="8" y2="4" />
+                        <line x1="12.5" y1="12" x2="12.5" y2="6" />
+                        <line class="slash-line" x1="2.5" y1="2.5" x2="13.5" y2="13.5" />
+                      </svg>
+                    </button>
+                    <button type="button" class="micro-btn theme-dot-btn" id="btn-theme-cycle" aria-label="切换配色主题" title="切换动态取色 / 预设光学主题">
+                      <span class="theme-dot-swatch"></span>
+                    </button>
+                    <button type="button" class="micro-btn" id="btn-drawer-toggle" aria-label="展开多音源抽屉" title="展开 / 收起多音源音量抽屉">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                        <line x1="3" y1="4.5" x2="13" y2="4.5" />
+                        <circle cx="6.5" cy="4.5" r="1.4" fill="currentColor" />
+                        <line x1="3" y1="8.5" x2="13" y2="8.5" />
+                        <circle cx="10.5" cy="8.5" r="1.4" fill="currentColor" />
+                        <line x1="3" y1="12.5" x2="13" y2="12.5" />
+                        <circle cx="5.5" cy="12.5" r="1.4" fill="currentColor" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Inline Multi-Source Audio Drawer -->
+                <div class="audio-drawer" id="audio-drawer" hidden aria-label="多音源音量控制抽屉">
+                  <div class="source-pill" data-app="netease" data-vol="82" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
+                    <div class="source-fill" style="width: 82%"></div>
+                    <button type="button" class="source-mute" aria-label="静音 网易云音乐">🔊</button>
+                    <span class="source-name">网易云</span>
+                    <span class="source-val">82%</span>
+                  </div>
+                  <div class="source-pill" data-app="chrome" data-vol="64" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
+                    <div class="source-fill" style="width: 64%"></div>
+                    <button type="button" class="source-mute" aria-label="静音 Chrome">🔊</button>
+                    <span class="source-name">Chrome</span>
+                    <span class="source-val">64%</span>
+                  </div>
+                  <div class="source-pill" data-app="discord" data-vol="45" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
+                    <div class="source-fill" style="width: 45%"></div>
+                    <button type="button" class="source-mute" aria-label="静音 Discord">🔊</button>
+                    <span class="source-name">Discord</span>
+                    <span class="source-val">45%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Center Windows 11 Pinned Icons -->
+              <div class="taskbar-center-icons" aria-hidden="true">
+                <span class="win-icon win-start">
+                  <svg viewBox="0 0 18 18" width="16" height="16">
+                    <rect x="1" y="1" width="7.2" height="7.2" rx="1.2" fill="#4cc2ff" />
+                    <rect x="9.8" y="1" width="7.2" height="7.2" rx="1.2" fill="#35a9f5" />
+                    <rect x="1" y="9.8" width="7.2" height="7.2" rx="1.2" fill="#218ee5" />
+                    <rect x="9.8" y="9.8" width="7.2" height="7.2" rx="1.2" fill="#0f74d4" />
+                  </svg>
+                </span>
+                <span class="win-icon">
+                  <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.6"><circle cx="8" cy="8" r="4.8"/><line x1="11.7" y1="11.7" x2="15.5" y2="15.5"/></svg>
+                </span>
+                <span class="win-icon win-app-folder"></span>
+                <span class="win-icon win-app-code"></span>
+                <span class="win-icon win-app-term"></span>
+              </div>
+
+              <!-- Right System Tray -->
+              <div class="taskbar-tray" aria-hidden="true">
+                <span class="tray-chevron">⌃</span>
+                <span class="tray-status">Wi-Fi · 🔊</span>
+                <div class="tray-clock">
+                  <span id="tray-time">20:00</span>
+                  <span id="tray-date">2026/12/12</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Interactive Control Bar -->
+          <div class="stage-controls">
+            <div class="control-cluster">
+              <span class="cluster-label">布局</span>
+              <button type="button" class="ctrl-pill active" data-quick-layout="standard">标准平铺</button>
+              <button type="button" class="ctrl-pill" data-quick-layout="optical">光学主角</button>
+              <button type="button" class="ctrl-pill" data-quick-layout="compact">极简紧凑</button>
+            </div>
+            <div class="control-cluster">
+              <span class="cluster-label">配色</span>
+              <button type="button" class="ctrl-pill active" data-quick-theme="auto">动态取色</button>
+              <button type="button" class="ctrl-pill" data-quick-theme="starlight">星夜流金</button>
+              <button type="button" class="ctrl-pill" data-quick-theme="aurora">极光棱镜</button>
+              <button type="button" class="ctrl-pill" data-quick-theme="amber">琥珀暖光</button>
+            </div>
+            <div class="control-cluster">
+              <span class="cluster-label">面板</span>
+              <button type="button" class="ctrl-pill" id="quick-lyrics-cycle">歌词: 行内</button>
+              <button type="button" class="ctrl-pill" id="quick-drawer-btn">音源抽屉</button>
+              <button type="button" class="ctrl-pill" id="quick-menu-btn">打开右键面板</button>
             </div>
           </div>
         </div>
+
+        <!-- Key Metrics Strip -->
+        <div class="metrics-strip">
+          <div class="metric-item">
+            <span class="metric-value">~2 MB</span>
+            <span class="metric-label">纯 Rust 单文件体积</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-value">48 Band</span>
+            <span class="metric-label">WASAPI Loopback 实时 FFT</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-value">6 Styles</span>
+            <span class="metric-label">Direct2D 光学频谱渲染</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-value">280 ms</span>
+            <span class="metric-label">3 形态平滑形变动画</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-value">0 WebView</span>
+            <span class="metric-label">零浏览器内核与前端框架</span>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="paths reveal">
-        <div class="path-row"><span>配置文件</span><code>%APPDATA%\LumenBar\config.json</code></div>
-        <div class="path-row"><span>歌词缓存</span><code>%APPDATA%\LumenBar\lyrics_cache\</code></div>
-        <div class="path-row"><span>开机自启</span><code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run\LumenBar</code><em>仅在手动开启时写入</em></div>
-        <div class="path-row"><span>从源码构建</span><code>cargo build --release --locked</code></div>
+    <!-- 6 Optical Spectrum Styles Live Gallery -->
+    <section class="section" id="spectrums">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">OPTICAL VISUALIZERS</span>
+          <h2>六重光学频谱，每一帧皆由 GPU 编织</h2>
+          <p>点击任意画廊卡片，即可将顶部 Windows 11 任务栏模拟器实时切换至对应光学频谱样式。</p>
+        </div>
+
+        <div class="spectrum-grid">
+          <button type="button" class="spectrum-card active" data-card-style="prism">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="prism" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>棱镜光柱</h3>
+                <span class="code-tag">PrismBars</span>
+              </div>
+              <p>高密度光学折射柱列，带顶端峰值悬浮点与可选镜面倒影。</p>
+            </div>
+          </button>
+
+          <button type="button" class="spectrum-card" data-card-style="aurora">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="aurora" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>极光双波</h3>
+                <span class="code-tag">AuroraWave</span>
+              </div>
+              <p>双层交错贝塞尔极光帷幕，柔和响应低中高频能量起伏。</p>
+            </div>
+          </button>
+
+          <button type="button" class="spectrum-card" data-card-style="filaments">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="filaments" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>光子丝弦</h3>
+                <span class="code-tag">OpticalFilaments</span>
+              </div>
+              <p>纤细高光光学琴弦与谐波光带，勾勒清透细腻的声场轮廓。</p>
+            </div>
+          </button>
+
+          <button type="button" class="spectrum-card" data-card-style="stardust">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="stardust" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>星尘光阵</h3>
+                <span class="code-tag">StardustMatrix</span>
+              </div>
+              <p>离散点阵光粒随节奏阶梯点亮，兼具复古声学仪与星夜通透感。</p>
+            </div>
+          </button>
+
+          <button type="button" class="spectrum-card" data-card-style="liquid">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="liquid" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>液态玻璃</h3>
+                <span class="code-tag">LiquidGlassWave</span>
+              </div>
+              <p>流动液态玻璃质感波面与高亮折射边，在待机时保留呼吸微光。</p>
+            </div>
+          </button>
+
+          <button type="button" class="spectrum-card" data-card-style="pulse">
+            <div class="spectrum-canvas-box">
+              <canvas class="mini-spectrum" data-style="pulse" width="320" height="96"></canvas>
+            </div>
+            <div class="spectrum-card-body">
+              <div class="spectrum-card-top">
+                <h3>星轨脉冲</h3>
+                <span class="code-tag">PulseLine</span>
+              </div>
+              <p>以能量脉冲沿星轨高速跃动，适合极简桌面与节奏感强烈的曲目。</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features Bento Grid -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">ARCHITECTURE & CRAFT</span>
+          <h2>为桌面洁癖与细节控打造的原生工程</h2>
+          <p>每一处交互、色彩与系统适配都直接面向 Windows 11 底层图形与音频管线编写。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-span-2">
+            <div class="bento-icon">⚡</div>
+            <h3>原生任务栏融合 · 多显示器 & 居中/居左自适应</h3>
+            <p>自动通过 UIA 探测 Windows 11 居中或靠左任务栏的可用空白区域，支持 <strong>自动 / 左侧 / 右侧</strong> 停靠与多屏切换（<code>Shell_TrayWnd</code> + <code>Shell_SecondaryTrayWnd</code>），自动跟随深浅色与 DPI 缩放，并在全屏视频或游戏场景下提供可选免打扰避让。</p>
+            <div class="tag-list">
+              <span>DPI 感知</span>
+              <span>深浅色自适应</span>
+              <span>Alt + 拖动微调</span>
+              <span>全屏/游戏免打扰</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🎛️</div>
+            <h3>3 种布局形态 & 280ms 平滑形变</h3>
+            <p>在 <strong>标准平铺</strong>、<strong>光学主角</strong>（平时聚焦封面与频谱，悬停丝滑展开控制区）与 <strong>极简紧凑</strong>（关闭频谱时自动扩展歌词宽度）之间无缝变形。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🎧</div>
+            <h3>WASAPI 热切换无感重连</h3>
+            <p>插拔耳机、切换蓝牙音箱或显示器音频时，后台自动监测默认输出端点变更并瞬时重连，无需重启应用；多音源抽屉支持拖动调音、滚轮微调与点击静音。</p>
+          </article>
+
+          <article class="bento-card bento-span-2">
+            <div class="bento-icon">✨</div>
+            <h3>多源逐字卡拉 OK 歌词 + 进度同步滚动</h3>
+            <p>原生解析 <strong>网易云音乐</strong>（本地队列 + YRC 逐字 + LRC）、<strong>酷狗音乐</strong>（本地 <code>.krc</code> 解密 + 元数据补全），并为其他播放器自动接入网易云 / 酷狗 / LrcApi / LRCLIB 通用接口。支持行内与上方悬浮显示、中文字幕翻译、<code>±0.5s</code> 时间轴校准与右键一键换源。</p>
+            <div class="tag-list">
+              <span>YRC / KRC 逐字扫光</span>
+              <span>播放进度同步滚动</span>
+              <span>UIA 拖动进度即时对齐</span>
+              <span>右键一键换源</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🖼️</div>
+            <h3>自定义背景图 & 光学流光边框</h3>
+            <p>支持任意本地图片（PNG / JPG / BMP / WebP）作为光条背景并调节 <code>20% ~ 95%</code> 浓度；播放进度化作顺时针流光轮廓沿圆角边框行进。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🌐</div>
+            <h3>中英双语 & 轻量更新检查</h3>
+            <p>自动跟随系统语言或手动切换简体中文 / English；纯 Direct2D 实体不透明右键面板内置 GitHub Releases 轻量检查更新入口与开机自启开关。</p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🦀</div>
+            <h3>零 WebView · 极致轻量</h3>
+            <p>采用 Rust 2021 + <code>windows 0.58</code> + <code>rustfft</code> + Direct3D 11 / Direct2D 1 / DirectComposition 构建，Release 单文件仅约 2 MB。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interaction & Gestures Table -->
+    <section class="section" id="gestures">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">INTERACTION GUIDE</span>
+          <h2>顺手自然的任务栏手势矩阵</h2>
+          <p>无需离开当前工作窗口，单手即可完成布局、频谱、切歌、切源与分应用混音控制。</p>
+        </div>
+
+        <div class="table-glass-wrap">
+          <table class="gesture-table">
+            <thead>
+              <tr>
+                <th>区域 / 控件</th>
+                <th>操作手势</th>
+                <th>触发效果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>专辑封面 / 模式按钮</td>
+                <td><kbd>左键点击</kbd></td>
+                <td>循环切换布局模式（标准平铺 → 光学主角 → 极简紧凑）</td>
+              </tr>
+              <tr>
+                <td>频谱开关按钮（三柱图标）</td>
+                <td><kbd>左键点击</kbd></td>
+                <td>开启 / 关闭频谱显示（关闭时图标带斜杠，紧凑模式自动拓宽歌词区）</td>
+              </tr>
+              <tr>
+                <td>频谱画布区域</td>
+                <td><kbd>左键点击</kbd> / <kbd>滚轮</kbd></td>
+                <td>切换 6 种光学频谱样式（频谱开启时有效）</td>
+              </tr>
+              <tr>
+                <td>播放控制按钮</td>
+                <td><kbd>左键点击</kbd></td>
+                <td>上一曲 / 播放暂停 / 下一曲（Windows SMTC）</td>
+              </tr>
+              <tr>
+                <td>播放信息区（封面 / 歌名 / 控制区）</td>
+                <td><kbd>鼠标滚轮</kbd></td>
+                <td>在所有活跃 SMTC 媒体应用间丝滑切换并锁定控制目标</td>
+              </tr>
+              <tr>
+                <td>抽屉开关 / 托盘图标</td>
+                <td><kbd>左键点击</kbd></td>
+                <td>展开 / 收起任务栏内多音源混音抽屉</td>
+              </tr>
+              <tr>
+                <td>音源胶囊</td>
+                <td><kbd>左键点击</kbd> / <kbd>拖动</kbd> / <kbd>滚轮</kbd></td>
+                <td>静音切换 / 直接拖动底部滑轨调音 / 滚轮微调（±5%）</td>
+              </tr>
+              <tr>
+                <td>配色圆点</td>
+                <td><kbd>左键点击</kbd></td>
+                <td>切换封面动态取色与 3 套预设光学主题</td>
+              </tr>
+              <tr>
+                <td>主条 / 系统托盘图标</td>
+                <td><kbd>右键点击</kbd></td>
+                <td>打开 / 关闭实体 Direct2D 光学控制面板</td>
+              </tr>
+              <tr>
+                <td>主条任意位置</td>
+                <td><kbd>Alt</kbd> + <kbd>左键拖动</kbd></td>
+                <td>在任务栏空白区域内自由微调水平停靠偏移</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Build From Source -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="download-grid">
+          <div class="download-card primary-download">
+            <span class="eyebrow">GET LUMENBAR</span>
+            <h2>开箱即用的发布版</h2>
+            <p>绿色便携单文件，解压后双击 <code>lumen-bar.exe</code> 即可自动停靠到 Windows 11 任务栏，配置保存于 <code>%APPDATA%\LumenBar\config.json</code>。</p>
+            <ul class="check-list">
+              <li>适用系统：Windows 11（兼容 Windows 10）x64</li>
+              <li>包含校验：GitHub Releases 同目录提供 <code>.zip.sha256</code></li>
+              <li>开源协议：MIT License，完全免费开源</li>
+            </ul>
+            <div class="download-actions">
+              <a class="btn btn-primary btn-lg" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">
+                下载 lumen-bar-windows-x64.zip
+              </a>
+              <a class="btn btn-glass" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip.sha256">
+                SHA-256 校验文件
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/kong-shou/lumen-bar/releases" target="_blank" rel="noopener noreferrer">
+                历史版本 Releases →
+              </a>
+            </div>
+          </div>
+
+          <div class="download-card code-card">
+            <div class="code-card-head">
+              <div>
+                <span class="eyebrow">BUILD FROM SOURCE</span>
+                <h3>从源码编译（PowerShell）</h3>
+              </div>
+              <button type="button" class="btn btn-glass btn-sm" id="copy-build-cmd">复制命令</button>
+            </div>
+            <p class="code-note">需要 Rust MSVC 工具链与 Visual Studio Build Tools（含 Windows SDK 与 <code>rc.exe</code>）。</p>
+            <pre class="code-block"><code id="build-cmd-code">git clone https://github.com/kong-shou/lumen-bar.git
+cd lumen-bar
+
+# 运行单元测试
+cargo test --locked
+
+# 构建 Release 单文件 (~2 MB)
+cargo build --release --locked
+
+# 启动桌面渲染自检
+.\target\release\lumen-bar.exe --smoke-test</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog Timeline -->
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">RELEASE TIMELINE</span>
+          <h2>版本演进记录</h2>
+          <p>持续在日常使用中打磨细节，每次发布均经完整测试与渲染自检。</p>
+        </div>
+
+        <div class="timeline">
+          <article class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v0.3.0</span>
+              <time datetime="2026-12-12">2026-12-12</time>
+            </div>
+            <div class="timeline-body">
+              <h3>交互可控性与歌词/封面同步全面进化</h3>
+              <ul>
+                <li>新增 <strong>频谱显示开关</strong>（三柱微按钮带斜杠关闭态，紧凑模式隐藏频谱后自动拓宽歌词区）。</li>
+                <li>新增 <strong>窗口节奏闪动开关</strong> 与 <strong>全屏 / 游戏免打扰开关</strong>，细节尽在掌握。</li>
+                <li>新增 <strong>滚轮切换媒体应用</strong>，在多款活跃 SMTC 播放器间无缝切换并带提示反馈。</li>
+                <li>重构歌词为 <strong>播放进度同步滚动</strong>，并修复封面同步延迟与短曲/纯音乐进度条异常。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v0.2.0</span>
+              <time datetime="2026-12-09">2026-12-09</time>
+            </div>
+            <div class="timeline-body">
+              <h3>逐字卡拉 OK、双语界面与多屏停靠</h3>
+              <ul>
+                <li>新增网易云 YRC 与酷狗 <code>.krc</code> <strong>逐字卡拉 OK 扫光歌词</strong> 及右键一键换源。</li>
+                <li>新增 <strong>液态玻璃</strong> 与 <strong>星轨脉冲</strong> 两种光学频谱、镜面倒影与 <code>0.50x ~ 1.80x</code> 灵敏度控制。</li>
+                <li>支持音频输出设备热切换无感重连、靠左任务栏与多显示器停靠、音源胶囊直接拖动调音及轻量更新检查。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v0.1.0</span>
+              <time datetime="2026-12-09">2026-12-09</time>
+            </div>
+            <div class="timeline-body">
+              <h3>初代光学架构落地</h3>
+              <ul>
+                <li>纯 Rust + Win32 / Direct3D 11 / Direct2D 1 / DirectComposition 原生任务栏停靠。</li>
+                <li>48 频段 WASAPI Loopback FFT 频谱、3 种布局形变动画、4 套光学配色与多音源内联抽屉。</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>LumenBar</strong>
+        <span>纯静态零依赖介绍页 · 频谱为浏览器端模拟数据，软件实机由 WASAPI Loopback 实时驱动。</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener noreferrer">主程序仓库</a>
+        <a href="https://github.com/kong-shou/lumen-bar-web" target="_blank" rel="noopener noreferrer">网页仓库</a>
+        <a href="https://github.com/kong-shou/lumen-bar/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">完整 Changelog</a>
+        <a href="https://github.com/kong-shou/lumen-bar/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
       </div>
     </div>
-  </section>
+  </footer>
 
-  <!-- ───────────────────────────── 更新日志 ───────────────────────────── -->
-  <section class="section" id="changelog">
-    <div class="wrap">
-      <p class="eyebrow reveal">08 — 更新日志</p>
-      <h2 class="h2 reveal">三个版本，<br />一条往更亮走的线</h2>
-
-      <ol class="log">
-        <li class="reveal">
-          <span class="log-dot"></span>
-          <div class="log-head"><b>v0.3.0</b><time>2026-12-12</time></div>
-          <p>频谱开关与窗口闪动开关、全屏游戏免打扰可关、播放信息板块滚轮切换媒体应用；修掉歌词滚动、封面延迟与短曲进度狂飙。</p>
-        </li>
-        <li class="reveal">
-          <span class="log-dot"></span>
-          <div class="log-head"><b>v0.2.0</b><time>2026-12-09</time></div>
-          <p>逐字卡拉 OK 扫光、重载换源、液态玻璃与星轨脉冲两种新光谱、音频输出热切换、居左任务栏与多显示器、中英双语与轻量更新检查。</p>
-        </li>
-        <li class="reveal">
-          <span class="log-dot"></span>
-          <div class="log-head"><b>v0.1.0</b><time>2026-12-09</time></div>
-          <p>第一次停进任务栏：原生停靠与 DPI 适配、三种布局、48 频段频谱与四种光学样式、四套配色、音源抽屉与在线歌词。</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ───────────────────────────── 收尾 ───────────────────────────── -->
-  <section class="outro">
-    <div class="wrap">
-      <div class="outro-glow" aria-hidden="true"></div>
-      <div class="outro-pill" aria-hidden="true">
-        <i class="fp-cover"></i>
-        <span class="outro-bars">
-          <i style="--h:.4"></i><i style="--h:.7"></i><i style="--h:.95"></i><i style="--h:.6"></i>
-          <i style="--h:.85"></i><i style="--h:.5"></i><i style="--h:.72"></i><i style="--h:.34"></i>
-        </span>
-      </div>
-      <h2 class="outro-title reveal">它不会打断你<br /><span>只是替声音发点光</span></h2>
-      <div class="outro-cta reveal">
-        <a class="btn btn-primary" href="https://github.com/kong-shou/lumen-bar/releases/latest/download/lumen-bar-windows-x64.zip">下载 Windows 版</a>
-        <a class="btn btn-ghost" href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener">Star on GitHub</a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="footer">
-  <div class="wrap footer-in">
-    <div class="foot-brand">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="7.5" y="16" width="3.6" height="9" rx="1.8" />
-        <rect x="14.2" y="8.5" width="3.6" height="16.5" rx="1.8" />
-        <rect x="20.9" y="18.5" width="3.6" height="6.5" rx="1.8" />
-      </svg>
-      <span>LumenBar</span>
-    </div>
-    <p class="foot-note">为 Windows 11 而写 · MIT License · 全部渲染在 Direct2D 里</p>
-    <nav class="foot-links">
-      <a href="https://github.com/kong-shou/lumen-bar" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/kong-shou/lumen-bar/releases" target="_blank" rel="noopener">Releases</a>
-      <a href="https://github.com/kong-shou/lumen-bar/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
-    </nav>
-  </div>
-</footer>
-
-<!-- 控制面板浮层 -->
-<div class="menu-layer" id="menuLayer" hidden>
-  <div class="menu-scrim" aria-hidden="true"></div>
-  <div class="menu-arrow" id="menuArrow" aria-hidden="true"></div>
-  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="LumenBar 光学控制面板">
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>布局</span><em id="layoutName">标准平铺</em></div>
-      <div class="seg" id="segLayout" role="group" aria-label="布局模式">
-        <button data-layout="standard" aria-pressed="true">标准</button>
-        <button data-layout="optical" aria-pressed="false">光学</button>
-        <button data-layout="compact" aria-pressed="false">紧凑</button>
-      </div>
-    </div>
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>光谱</span><em id="specName">棱镜光柱</em></div>
-      <div class="chips" id="specChips" role="group" aria-label="光谱样式"></div>
-    </div>
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>细节</span></div>
-      <ul class="rows">
-        <li><label><input type="checkbox" id="tSpectrum" checked /><span>频谱显示</span></label><b class="sw"></b></li>
-        <li><label><input type="checkbox" id="tMirror" checked /><span>镜面倒影</span></label><b class="sw"></b></li>
-        <li><label><input type="checkbox" id="tPulse" checked /><span>窗口闪动</span></label><b class="sw"></b></li>
-        <li class="slider-row">
-          <span>灵敏度</span>
-          <input type="range" id="gain" min="0.5" max="1.8" step="0.05" value="1" aria-label="频谱灵敏度" />
-          <em id="gainVal">1.00x</em>
-        </li>
-      </ul>
-    </div>
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>配色</span><em id="palName">星夜流金</em></div>
-      <div class="dots" id="palDots" role="group" aria-label="配色主题"></div>
-    </div>
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>歌词</span><em id="lyricName">悬浮</em></div>
-      <div class="seg seg-3" id="segLyric">
-        <button data-lyric="inline" aria-pressed="false">行内</button>
-        <button data-lyric="floating" aria-pressed="true">悬浮</button>
-        <button data-lyric="off" aria-pressed="false">关闭</button>
-      </div>
-    </div>
-
-    <div class="menu-sec">
-      <div class="menu-head"><span>系统</span></div>
-      <ul class="rows">
-        <li><label><input type="checkbox" id="tFullscreen" checked /><span>全屏 / 游戏免打扰</span></label><b class="sw"></b></li>
-        <li><label><input type="checkbox" id="tTheme" /><span>演示浅色任务栏</span></label><b class="sw"></b></li>
-      </ul>
-    </div>
-
-    <div class="menu-foot">
-      <a href="https://github.com/kong-shou/lumen-bar/releases" target="_blank" rel="noopener">检查更新</a>
-      <span>LumenBar v0.3.0</span>
-    </div>
-  </div>
-</div>
-
-<script src="vendor/gsap.min.js"></script>
-<script src="vendor/ScrollTrigger.min.js"></script>
-<script src="main.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
