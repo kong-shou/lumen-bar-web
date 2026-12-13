@@ -1,9 +1,9 @@
-/* LumenBar Web v2.0.0 — Optical Glass Design System (Zero Dependencies) */
+/* LumenBar Web v2.0.1 — Optical Glass Design System (Zero Dependencies) */
 
 :root {
   --bg-deep: #060811;
   --bg-surface: rgba(16, 21, 36, 0.72);
-  --bg-surface-strong: rgba(15, 19, 32, 0.94);
+  --bg-surface-strong: rgba(16, 20, 31, 0.96);
   --border-subtle: rgba(255, 255, 255, 0.1);
   --border-bright: rgba(255, 255, 255, 0.22);
   --text-primary: #f4f7ff;
@@ -30,6 +30,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Guarantee hidden attribute works for SVG, flex, grid and custom containers */
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -322,20 +327,22 @@ pre {
 
 /* Interactive Windows 11 Stage */
 .stage-shell {
+  position: relative;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background: rgba(11, 15, 28, 0.72);
   box-shadow: var(--shadow-glass);
-  overflow: hidden;
+  overflow: visible;
   backdrop-filter: blur(20px);
 }
 
 .stage-desktop {
   position: relative;
-  min-height: 360px;
+  min-height: 460px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   overflow: visible;
   background:
     radial-gradient(circle at 20% 25%, rgba(var(--accent-1-rgb), 0.24), transparent 52%),
@@ -348,6 +355,7 @@ pre {
 .desktop-wallpaper {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background:
     radial-gradient(ellipse 65% 45% at 50% 42%, rgba(var(--accent-2-rgb), 0.16), transparent 70%);
   pointer-events: none;
@@ -361,6 +369,12 @@ pre {
   display: flex;
   justify-content: center;
   pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.2s ease;
+}
+
+.stage-desktop.menu-open .stage-hint {
+  opacity: 0;
 }
 
 .stage-hint span {
@@ -383,14 +397,14 @@ pre {
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 600;
-  background: rgba(15, 20, 36, 0.92);
+  background: rgba(15, 20, 36, 0.94);
   border: 1px solid rgba(var(--accent-1-rgb), 0.45);
   color: var(--text-primary);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.22s ease, transform 0.22s ease;
-  z-index: 30;
+  z-index: 35;
 }
 
 .lumen-toast.show {
@@ -406,7 +420,7 @@ pre {
   max-width: min(560px, calc(100% - 40px));
   padding: 10px 18px;
   border-radius: 14px;
-  background: rgba(12, 16, 28, 0.86);
+  background: rgba(12, 16, 28, 0.88);
   border: 1px solid rgba(var(--accent-1-rgb), 0.32);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 24px rgba(var(--accent-2-rgb), 0.16);
   backdrop-filter: blur(14px);
@@ -450,108 +464,188 @@ pre {
   filter: drop-shadow(0 0 8px rgba(var(--accent-3-rgb), 0.35));
 }
 
-/* Optical Right-Click Control Panel */
+/* Optical Right-Click Control Panel (Aligned with Real LumenBar Direct2D Panel) */
 .optical-menu {
   position: absolute;
-  left: 18px;
-  bottom: 68px;
-  width: min(370px, calc(100% - 36px));
-  padding: 14px 16px;
-  border-radius: 16px;
+  left: 16px;
+  bottom: 66px;
+  width: min(352px, calc(100% - 32px));
+  padding: 12px 14px;
+  border-radius: 14px;
   background: var(--bg-surface-strong);
-  border: 1px solid rgba(var(--accent-1-rgb), 0.42);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), 0 0 28px rgba(var(--accent-2-rgb), 0.18);
-  z-index: 25;
+  border: 1px solid rgba(var(--accent-1-rgb), 0.38);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 26px rgba(var(--accent-2-rgb), 0.16);
+  z-index: 30;
 }
 
 .menu-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.menu-title {
-  display: block;
-  font-size: 0.88rem;
-  font-weight: 700;
+.menu-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.menu-sub {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--text-muted);
+.menu-logo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.menu-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .menu-close {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.06);
   line-height: 1;
+  font-size: 0.9rem;
+}
+
+.menu-close:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .menu-section {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .menu-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   color: var(--text-muted);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
-.chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.menu-grid {
+  display: grid;
+  gap: 5px;
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.menu-subgrid {
+  margin-top: 5px;
 }
 
 .chip {
-  padding: 4px 9px;
-  border-radius: 8px;
-  font-size: 0.74rem;
-  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-secondary);
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .chip:hover {
-  border-color: rgba(var(--accent-1-rgb), 0.4);
+  border-color: rgba(var(--accent-1-rgb), 0.45);
   color: var(--text-primary);
 }
 
 .chip.active {
-  background: rgba(var(--accent-1-rgb), 0.22);
-  border-color: rgba(var(--accent-1-rgb), 0.62);
+  background: rgba(var(--accent-1-rgb), 0.24);
+  border-color: rgba(var(--accent-1-rgb), 0.72);
   color: var(--text-primary);
 }
 
-.slider-row {
+.stepper-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: 0.74rem;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.72rem;
   color: var(--text-secondary);
 }
 
-.slider-row input[type="range"] {
-  flex: 1;
-  accent-color: var(--accent-1);
+.stepper-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.slider-row strong {
+.stepper-btn {
+  width: 30px;
+  padding: 0;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--accent-3);
-  min-width: 42px;
-  text-align: right;
+  font-weight: 700;
+}
+
+.stepper-val {
+  min-width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-primary);
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.theme-chip {
+  justify-content: flex-start;
+  padding-inline: 10px;
+}
+
+.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 9px;
+}
+
+.swatch-auto {
+  background: linear-gradient(135deg, #739eff, #ffdb7a);
+}
+
+.swatch-starlight {
+  background: #9f84ff;
+}
+
+.swatch-aurora {
+  background: #2ee6f5;
+}
+
+.swatch-amber {
+  background: #ff7a59;
+}
+
+.menu-footer-actions {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Windows 11 Taskbar */
@@ -563,7 +657,7 @@ pre {
   gap: 12px;
   min-height: 58px;
   padding: 6px 14px;
-  background: rgba(14, 17, 27, 0.86);
+  background: rgba(14, 17, 27, 0.88);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
@@ -573,24 +667,24 @@ pre {
 .taskbar-left-zone {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-width: 0;
   flex: 1;
 }
 
-/* LumenBar Pill */
+/* LumenBar Pill (Unified Optical Strip + Inline Audio Drawer) */
 .lumen-pill {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 9px;
+  padding: 0 10px;
   border-radius: 13px;
   background:
-    linear-gradient(125deg, rgba(var(--accent-1-rgb), 0.16), rgba(15, 20, 34, 0.88) 42%, rgba(var(--accent-2-rgb), 0.15));
+    radial-gradient(circle at 72% 45%, rgba(var(--accent-2-rgb), 0.22), transparent 55%),
+    linear-gradient(120deg, rgba(var(--accent-1-rgb), 0.18), rgba(15, 20, 34, 0.88) 44%, rgba(var(--accent-3-rgb), 0.12));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 0 18px rgba(var(--accent-1-rgb), calc(0.18 + var(--beat, 0) * 0.34));
   transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s linear;
   user-select: none;
@@ -599,20 +693,32 @@ pre {
 }
 
 .lumen-pill[data-layout="standard"] {
-  width: 472px;
+  width: 484px;
+}
+
+.lumen-pill[data-layout="standard"].drawer-open {
+  width: 800px;
 }
 
 .lumen-pill[data-layout="optical"] {
-  width: 312px;
+  width: 318px;
 }
 
 .lumen-pill[data-layout="optical"]:hover,
 .lumen-pill[data-layout="optical"]:focus-within {
-  width: 420px;
+  width: 430px;
+}
+
+.lumen-pill[data-layout="optical"].drawer-open {
+  width: 660px;
 }
 
 .lumen-pill[data-layout="compact"] {
-  width: 248px;
+  width: 262px;
+}
+
+.lumen-pill[data-layout="compact"].drawer-open {
+  width: 590px;
 }
 
 .border-progress-svg {
@@ -621,24 +727,21 @@ pre {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  z-index: 3;
 }
 
 .border-track {
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
   fill: none;
-  stroke: rgba(255, 255, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.15);
   stroke-width: 1.25;
 }
 
 .border-fill {
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
   fill: none;
   stroke: var(--accent-3);
-  stroke-width: 1.8;
+  stroke-width: 1.85;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgba(var(--accent-3-rgb), 0.7));
+  filter: drop-shadow(0 0 5px rgba(var(--accent-3-rgb), 0.72));
 }
 
 .pill-art {
@@ -647,7 +750,7 @@ pre {
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 8px;
   overflow: hidden;
   background: transparent;
@@ -666,7 +769,7 @@ pre {
 
 .pill-info {
   min-width: 0;
-  flex: 1 1 116px;
+  flex: 1 1 132px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -695,6 +798,7 @@ pre {
   border-radius: 4px;
   background: rgba(var(--accent-1-rgb), 0.2);
   color: var(--accent-3);
+  white-space: nowrap;
 }
 
 .pill-sub-row {
@@ -734,6 +838,7 @@ pre {
   place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
   border-radius: 7px;
   border: none;
   background: transparent;
@@ -746,7 +851,7 @@ pre {
 }
 
 .pill-spectrum-wrap {
-  flex: 0 0 124px;
+  flex: 0 0 116px;
   height: 30px;
   display: flex;
   align-items: center;
@@ -807,79 +912,133 @@ pre {
   stroke: #ff7b89;
 }
 
-.theme-dot-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
+.drawer-badge-btn {
+  width: auto;
+  min-width: 24px;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
 }
 
-/* Multi-Source Audio Drawer */
+/* Inline Multi-Source Audio Drawer (Inside Pill, matching real LumenBar) */
 .audio-drawer {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 12px;
-  background: rgba(15, 20, 34, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  overflow-x: auto;
-  max-width: 340px;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.drawer-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.18);
+  flex: 0 0 1px;
 }
 
 .source-pill {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
-  min-width: 96px;
-  padding: 0 8px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.1);
   overflow: hidden;
   cursor: ew-resize;
   user-select: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
   font-size: 0.72rem;
 }
 
 .source-pill.muted {
-  opacity: 0.5;
+  opacity: 0.48;
 }
 
-.source-fill {
+.source-wash {
   position: absolute;
   inset: 0 auto 0 0;
-  background: linear-gradient(90deg, rgba(var(--accent-1-rgb), 0.34), rgba(var(--accent-2-rgb), 0.28));
+  background: rgba(var(--accent-1-rgb), 0.18);
   pointer-events: none;
-  transition: width 0.06s linear;
-}
-
-.source-mute {
-  position: relative;
-  z-index: 1;
-  border: none;
-  background: transparent;
-  padding: 0;
-  font-size: 0.74rem;
 }
 
 .source-name,
 .source-val {
   position: relative;
   z-index: 1;
+  white-space: nowrap;
 }
 
 .source-name {
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .source-val {
-  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--accent-3);
+  color: rgba(244, 247, 255, 0.85);
+}
+
+.source-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.source-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-3));
+  box-shadow: 0 0 6px rgba(var(--accent-1-rgb), 0.8);
+}
+
+.drawer-theme-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 2px;
+  flex: 0 0 auto;
+}
+
+.t-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.t-dot:hover {
+  transform: scale(1.15);
+}
+
+.t-dot.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+}
+
+.t-dot-auto {
+  background: linear-gradient(135deg, #739eff, #ffdb7a);
+}
+
+.t-dot-starlight {
+  background: #a485ff;
+}
+
+.t-dot-aurora {
+  background: #35d0ff;
+}
+
+.t-dot-amber {
+  background: #ff6e63;
 }
 
 /* Center & Right Taskbar Icons */
@@ -952,6 +1111,7 @@ pre {
   padding: 12px 16px;
   background: rgba(7, 10, 20, 0.85);
   border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .control-cluster {
@@ -1383,6 +1543,12 @@ pre {
 }
 
 /* Responsive */
+@media (max-width: 1080px) {
+  .taskbar-center-icons {
+    display: none;
+  }
+}
+
 @media (max-width: 980px) {
   .site-nav {
     display: none;
@@ -1401,15 +1567,16 @@ pre {
   .bento-span-2 {
     grid-column: span 1;
   }
-
-  .taskbar-center-icons {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
-  .lumen-pill[data-layout="standard"] {
+  .lumen-pill[data-layout="standard"],
+  .lumen-pill.drawer-open {
     width: 100%;
+  }
+
+  .drawer-theme-dots {
+    display: none;
   }
 
   .taskbar-tray {

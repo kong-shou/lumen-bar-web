@@ -42,7 +42,6 @@
     optical: "光学主角",
     compact: "极简紧凑",
   };
-  const THEME_ORDER = ["auto", "starlight", "aurora", "amber"];
   const LYRICS_ORDER = ["inline", "floating", "off"];
   const LYRICS_LABELS = {
     inline: "歌词: 行内",
@@ -101,7 +100,7 @@
     },
   ];
 
-  const state = {
+  const DEFAULT_STATE = {
     playing: true,
     trackIndex: 0,
     trackTime: 4.5,
@@ -120,8 +119,12 @@
     audioOn: false,
   };
 
+  const state = { ...DEFAULT_STATE };
+
   // DOM References
+  const stageDesktop = document.getElementById("stage-desktop");
   const pill = document.getElementById("lumen-pill");
+  const borderTrackRect = document.getElementById("border-track-rect");
   const borderRect = document.getElementById("border-progress-rect");
   const pillTitle = document.getElementById("pill-title");
   const pillAppTag = document.getElementById("pill-app-tag");
@@ -136,6 +139,7 @@
   const iconPause = document.getElementById("icon-pause");
   const iconPlay = document.getElementById("icon-play");
   const audioDrawer = document.getElementById("audio-drawer");
+  const drawerToggleText = document.getElementById("drawer-toggle-text");
   const opticalMenu = document.getElementById("optical-menu");
   const toastEl = document.getElementById("lumen-toast");
   const heroCanvas = document.getElementById("hero-spectrum");
@@ -145,6 +149,7 @@
   const quickLyricsCycle = document.getElementById("quick-lyrics-cycle");
   const quickDrawerBtn = document.getElementById("quick-drawer-btn");
   const quickMenuBtn = document.getElementById("quick-menu-btn");
+  const sensValEl = document.getElementById("sensitivity-value");
 
   let toastTimer = null;
   function showToast(msg) {
@@ -179,6 +184,9 @@
     const track = TRACKS[state.trackIndex];
     pill.dataset.layout = state.layout;
     pill.classList.toggle("spectrum-off", !state.spectrumEnabled);
+    pill.classList.toggle("drawer-open", state.drawerOpen);
+    stageDesktop.classList.toggle("menu-open", state.menuOpen);
+
     pillTitle.textContent = track.title;
     pillAppTag.textContent = track.app;
     pillArtist.textContent = track.artist;
@@ -189,6 +197,7 @@
     btnSpectrumToggle.classList.toggle("active", state.spectrumEnabled);
     btnSpectrumToggle.classList.toggle("off", !state.spectrumEnabled);
     btnDrawerToggle.classList.toggle("active", state.drawerOpen);
+    drawerToggleText.textContent = state.drawerOpen ? "<" : "+2";
     audioDrawer.hidden = !state.drawerOpen;
     opticalMenu.hidden = !state.menuOpen;
 
@@ -199,10 +208,12 @@
     quickLyricsCycle.textContent = LYRICS_LABELS[state.lyricsMode];
     quickDrawerBtn.classList.toggle("active", state.drawerOpen);
     quickMenuBtn.classList.toggle("active", state.menuOpen);
+    sensValEl.textContent = `${state.sensitivity.toFixed(1)}x`;
 
-    // Sync active chips & gallery cards
     document.querySelectorAll("[data-layout]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.layout === state.layout);
+      if (el.tagName === "BUTTON") {
+        el.classList.toggle("active", el.dataset.layout === state.layout);
+      }
     });
     document.querySelectorAll("[data-quick-layout]").forEach((el) => {
       el.classList.toggle("active", el.dataset.quickLayout === state.layout);
@@ -223,29 +234,23 @@
     document.querySelectorAll("[data-quick-theme]").forEach((el) => {
       el.classList.toggle("active", el.dataset.quickTheme === state.theme);
     });
+    document.querySelectorAll("[data-dot-theme]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.dotTheme === state.theme);
+    });
     document.querySelectorAll("[data-lyrics]").forEach((el) => {
       el.classList.toggle("active", el.dataset.lyrics === state.lyricsMode);
     });
 
-    const specChip = document.getElementById("toggle-spectrum-chip");
-    const mirrorChip = document.getElementById("toggle-mirror-chip");
-    const pulseChip = document.getElementById("toggle-pulse-chip");
-    const dndChip = document.getElementById("toggle-dnd-chip");
-    const transChip = document.getElementById("toggle-trans-chip");
-
-    specChip.textContent = `频谱开关: ${state.spectrumEnabled ? "开" : "关"}`;
-    specChip.classList.toggle("active", state.spectrumEnabled);
-    mirrorChip.textContent = `镜面倒影: ${state.mirror ? "开" : "关"}`;
-    mirrorChip.classList.toggle("active", state.mirror);
-    pulseChip.textContent = `窗口闪动: ${state.windowPulse ? "开" : "关"}`;
-    pulseChip.classList.toggle("active", state.windowPulse);
-    dndChip.textContent = `全屏免打扰: ${state.dnd ? "开" : "关"}`;
-    dndChip.classList.toggle("active", state.dnd);
-    transChip.textContent = `中文翻译: ${state.showTranslation ? "开" : "关"}`;
-    transChip.classList.toggle("active", state.showTranslation);
+    document.getElementById("toggle-spectrum-chip").classList.toggle("active", state.spectrumEnabled);
+    document.getElementById("toggle-mirror-chip").classList.toggle("active", state.mirror);
+    document.getElementById("toggle-pulse-chip").classList.toggle("active", state.windowPulse);
+    document.getElementById("toggle-dnd-chip").classList.toggle("active", state.dnd);
+    document.getElementById("toggle-trans-chip").classList.toggle("active", state.showTranslation);
+    document.getElementById("menu-drawer-toggle").classList.toggle("active", state.drawerOpen);
 
     applyPalette();
     updateLyrics();
+    updateBorderProgress();
   }
 
   function updateLyrics() {
@@ -272,10 +277,16 @@
   }
 
   function updateBorderProgress() {
-    if (!borderRect || !pill) return;
+    if (!borderRect || !borderTrackRect || !pill) return;
     const w = Math.max(20, pill.clientWidth - 2);
     const h = Math.max(20, pill.clientHeight - 2);
-    const perimeter = 2 * (w + h);
+    borderTrackRect.setAttribute("width", String(w));
+    borderTrackRect.setAttribute("height", String(h));
+    borderRect.setAttribute("width", String(w));
+    borderRect.setAttribute("height", String(h));
+
+    const r = 13;
+    const perimeter = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
     const progress = state.trackTime / TRACKS[state.trackIndex].duration;
     borderRect.style.strokeDasharray = `${perimeter}`;
     borderRect.style.strokeDashoffset = `${perimeter * (1 - progress)}`;
@@ -291,7 +302,6 @@
     if (!audioCtx || !state.playing || !state.audioOn) return;
     const now = audioCtx.currentTime;
 
-    // Soft kick on 0 and 4
     if (stepIndex % 4 === 0) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -305,7 +315,6 @@
       osc.stop(now + 0.19);
     }
 
-    // Starlight pluck
     const freq = CHORD_NOTES[stepIndex % CHORD_NOTES.length];
     const pluck = audioCtx.createOscillator();
     const pGain = audioCtx.createGain();
@@ -412,7 +421,6 @@
         ctx.roundRect(x, baseline - barH, barW, barH, 2);
         ctx.fill();
 
-        // Peak cap
         const pkY = baseline - peaks[i * 2] * maxAmp - 3;
         ctx.fillStyle = rgbStr(pal.c3);
         ctx.fillRect(x, Math.max(2, pkY), barW, 2);
@@ -530,7 +538,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Orbiting pulse dot
       const orbIdx = Math.floor((timeSec * 14) % BANDS);
       const ox = (orbIdx / (BANDS - 1)) * w;
       const oy = midY + (orbIdx % 2 === 0 ? 1 : -1) * bands[orbIdx] * (h * 0.42);
@@ -542,12 +549,15 @@
   }
 
   // Event Bindings
-  document.getElementById("pill-art").addEventListener("click", () => {
+  function cycleLayout() {
     const next = LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(state.layout) + 1) % LAYOUT_ORDER.length];
     state.layout = next;
     syncUI();
     showToast(`布局已切换：${LAYOUT_LABELS[next]}`);
-  });
+  }
+
+  document.getElementById("pill-art").addEventListener("click", cycleLayout);
+  document.getElementById("btn-layout-cycle").addEventListener("click", cycleLayout);
 
   document.getElementById("btn-play").addEventListener("click", () => {
     state.playing = !state.playing;
@@ -599,19 +609,13 @@
     showToast(state.spectrumEnabled ? "已开启频谱显示" : "已关闭频谱显示");
   });
 
-  document.getElementById("btn-theme-cycle").addEventListener("click", () => {
-    state.theme = THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length];
-    syncUI();
-    const label = state.theme === "auto" ? "封面动态取色" : PALETTES[state.theme].name;
-    showToast(`配色主题：${label}`);
-  });
-
   function toggleDrawer() {
     state.drawerOpen = !state.drawerOpen;
     syncUI();
   }
   btnDrawerToggle.addEventListener("click", toggleDrawer);
   quickDrawerBtn.addEventListener("click", toggleDrawer);
+  document.getElementById("menu-drawer-toggle").addEventListener("click", toggleDrawer);
 
   function toggleMenu(force) {
     state.menuOpen = typeof force === "boolean" ? force : !state.menuOpen;
@@ -625,8 +629,15 @@
   quickMenuBtn.addEventListener("click", () => toggleMenu());
   document.getElementById("menu-close").addEventListener("click", () => toggleMenu(false));
 
+  document.getElementById("menu-reset-btn").addEventListener("click", () => {
+    Object.assign(state, { ...DEFAULT_STATE, audioOn: state.audioOn, menuOpen: true });
+    syncUI();
+    showToast("已恢复默认光学配置");
+  });
+
   // Optical Menu & Quick Controls
   document.querySelectorAll("[data-layout], [data-quick-layout]").forEach((btn) => {
+    if (btn.tagName !== "BUTTON") return;
     btn.addEventListener("click", () => {
       state.layout = btn.dataset.layout || btn.dataset.quickLayout;
       syncUI();
@@ -644,11 +655,13 @@
     });
   });
 
-  document.querySelectorAll("[data-theme], [data-quick-theme]").forEach((btn) => {
+  document.querySelectorAll("[data-theme], [data-quick-theme], [data-dot-theme]").forEach((btn) => {
     if (btn.tagName !== "BUTTON") return;
     btn.addEventListener("click", () => {
-      state.theme = btn.dataset.theme || btn.dataset.quickTheme;
+      state.theme = btn.dataset.theme || btn.dataset.quickTheme || btn.dataset.dotTheme;
       syncUI();
+      const label = state.theme === "auto" ? "封面动态取色" : PALETTES[state.theme].name;
+      showToast(`配色主题：${label}`);
     });
   });
 
@@ -685,31 +698,34 @@
     syncUI();
   });
 
-  const sensSlider = document.getElementById("sensitivity-slider");
-  const sensVal = document.getElementById("sensitivity-value");
-  sensSlider.addEventListener("input", () => {
-    state.sensitivity = parseFloat(sensSlider.value);
-    sensVal.textContent = `${state.sensitivity.toFixed(2)}x`;
-  });
+  function stepSensitivity(delta) {
+    state.sensitivity = Math.max(0.5, Math.min(1.8, Math.round((state.sensitivity + delta) * 10) / 10));
+    syncUI();
+    showToast(`频谱灵敏度：${state.sensitivity.toFixed(1)}x`);
+  }
+  document.getElementById("sens-dec").addEventListener("click", () => stepSensitivity(-0.1));
+  document.getElementById("sens-inc").addEventListener("click", () => stepSensitivity(0.1));
 
   document.getElementById("btn-audio-toggle").addEventListener("click", () => {
     setAudioEnabled(!state.audioOn);
   });
 
-  // Multi-source Audio Pills (drag slider + wheel + mute)
+  // Inline Multi-Source Audio Pills (drag slider + click mute + wheel ±5%)
   document.querySelectorAll(".source-pill").forEach((pillEl) => {
-    const fill = pillEl.querySelector(".source-fill");
+    const wash = pillEl.querySelector(".source-wash");
+    const bar = pillEl.querySelector(".source-bar");
     const valEl = pillEl.querySelector(".source-val");
-    const muteBtn = pillEl.querySelector(".source-mute");
     let vol = parseInt(pillEl.dataset.vol || "70", 10);
     let muted = false;
     let dragging = false;
+    let moved = false;
+    let startX = 0;
 
     function renderVol() {
       const displayVol = muted ? 0 : vol;
-      fill.style.width = `${displayVol}%`;
+      wash.style.width = `${displayVol}%`;
+      bar.style.width = `${displayVol}%`;
       valEl.textContent = muted ? "静音" : `${vol}%`;
-      muteBtn.textContent = muted ? "🔇" : "🔊";
       pillEl.classList.toggle("muted", muted);
     }
 
@@ -721,26 +737,26 @@
       renderVol();
     }
 
-    muteBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      muted = !muted;
-      renderVol();
-    });
-
     pillEl.addEventListener("pointerdown", (e) => {
-      if (e.target === muteBtn) return;
       dragging = true;
+      moved = false;
+      startX = e.clientX;
       pillEl.setPointerCapture(e.pointerId);
-      setFromClientX(e.clientX);
     });
 
     pillEl.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      setFromClientX(e.clientX);
+      if (Math.abs(e.clientX - startX) > 4) moved = true;
+      if (moved) setFromClientX(e.clientX);
     });
 
     pillEl.addEventListener("pointerup", () => {
+      if (!dragging) return;
       dragging = false;
+      if (!moved) {
+        muted = !muted;
+        renderVol();
+      }
     });
 
     pillEl.addEventListener(

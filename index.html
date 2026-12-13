@@ -90,10 +90,10 @@
 
         <!-- Interactive Desktop & Taskbar Stage -->
         <div class="stage-shell" aria-label="Windows 11 任务栏实时交互模拟器">
-          <div class="stage-desktop">
+          <div class="stage-desktop" id="stage-desktop">
             <div class="desktop-wallpaper" aria-hidden="true"></div>
 
-            <!-- Toast feedback (matches LumenBar toast) -->
+            <!-- Toast feedback -->
             <div class="lumen-toast" id="lumen-toast" role="status" aria-live="polite"></div>
 
             <!-- Floating Lyrics Above Taskbar -->
@@ -107,19 +107,26 @@
               <div class="floating-lyric-trans" id="floating-lyric-trans"></div>
             </div>
 
-            <!-- Optical Right-Click Control Panel -->
-            <aside class="optical-menu" id="optical-menu" hidden aria-label="LumenBar 实体光学控制面板">
+            <!-- Optical Right-Click Control Panel (Aligned with Real LumenBar Direct2D Menu) -->
+            <aside class="optical-menu" id="optical-menu" hidden aria-label="LumenBar · 光学控制">
               <div class="menu-header">
                 <div class="menu-title-group">
-                  <span class="menu-title">LumenBar 光学控制面板</span>
-                  <span class="menu-sub">Direct2D 实体不透明菜单模拟</span>
+                  <span class="menu-logo" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="14" height="14" fill="none">
+                      <rect x="2" y="8" width="2.5" height="8" rx="1.2" fill="var(--accent-1)" />
+                      <rect x="6.5" y="4" width="2.5" height="12" rx="1.2" fill="var(--accent-2)" />
+                      <rect x="11" y="6" width="2.5" height="10" rx="1.2" fill="var(--accent-2)" />
+                      <rect x="15.5" y="5" width="2.5" height="11" rx="1.2" fill="var(--accent-3)" />
+                    </svg>
+                  </span>
+                  <span class="menu-title">LumenBar · 光学控制</span>
                 </div>
                 <button type="button" class="menu-close" id="menu-close" aria-label="关闭控制面板">×</button>
               </div>
 
               <div class="menu-section">
                 <span class="menu-label">布局模式</span>
-                <div class="chip-group" data-group="layout">
+                <div class="menu-grid grid-3" data-group="layout">
                   <button type="button" class="chip active" data-layout="standard">标准平铺</button>
                   <button type="button" class="chip" data-layout="optical">光学主角</button>
                   <button type="button" class="chip" data-layout="compact">极简紧凑</button>
@@ -127,8 +134,8 @@
               </div>
 
               <div class="menu-section">
-                <span class="menu-label">光学频谱样式 (6 种)</span>
-                <div class="chip-group" data-group="style">
+                <span class="menu-label">光学频谱 &amp; 细节</span>
+                <div class="menu-grid grid-3" data-group="style">
                   <button type="button" class="chip active" data-style="prism">棱镜光柱</button>
                   <button type="button" class="chip" data-style="aurora">极光双波</button>
                   <button type="button" class="chip" data-style="filaments">光子丝弦</button>
@@ -136,57 +143,73 @@
                   <button type="button" class="chip" data-style="liquid">液态玻璃</button>
                   <button type="button" class="chip" data-style="pulse">星轨脉冲</button>
                 </div>
-              </div>
-
-              <div class="menu-section">
-                <span class="menu-label">细节开关 & 灵敏度</span>
-                <div class="chip-group">
-                  <button type="button" class="chip active" id="toggle-spectrum-chip">频谱开关: 开</button>
-                  <button type="button" class="chip active" id="toggle-mirror-chip">镜面倒影: 开</button>
-                  <button type="button" class="chip active" id="toggle-pulse-chip">窗口闪动: 开</button>
-                  <button type="button" class="chip active" id="toggle-dnd-chip">全屏免打扰: 开</button>
+                <div class="menu-grid grid-3 menu-subgrid">
+                  <button type="button" class="chip active" id="toggle-spectrum-chip">频谱开关</button>
+                  <button type="button" class="chip active" id="toggle-mirror-chip">镜面倒影</button>
+                  <button type="button" class="chip active" id="toggle-pulse-chip">窗口闪动</button>
                 </div>
-                <label class="slider-row" for="sensitivity-slider">
-                  <span>频谱灵敏度</span>
-                  <input type="range" id="sensitivity-slider" min="0.5" max="1.8" step="0.05" value="1.0" />
-                  <strong id="sensitivity-value">1.00x</strong>
-                </label>
+                <div class="stepper-row">
+                  <span>灵敏度</span>
+                  <div class="stepper-group">
+                    <button type="button" class="chip stepper-btn" id="sens-dec" aria-label="降低灵敏度">-</button>
+                    <span class="stepper-val" id="sensitivity-value">1.0x</span>
+                    <button type="button" class="chip stepper-btn" id="sens-inc" aria-label="提高灵敏度">+</button>
+                  </div>
+                </div>
               </div>
 
               <div class="menu-section">
                 <span class="menu-label">光学配色主题</span>
-                <div class="chip-group" data-group="theme">
-                  <button type="button" class="chip active" data-theme="auto">封面动态取色</button>
-                  <button type="button" class="chip" data-theme="starlight">星夜流金</button>
-                  <button type="button" class="chip" data-theme="aurora">极光棱镜</button>
-                  <button type="button" class="chip" data-theme="amber">琥珀暖光</button>
+                <div class="menu-grid grid-2" data-group="theme">
+                  <button type="button" class="chip theme-chip active" data-theme="auto">
+                    <span class="swatch swatch-auto"></span>封面取色
+                  </button>
+                  <button type="button" class="chip theme-chip" data-theme="starlight">
+                    <span class="swatch swatch-starlight"></span>星夜流金
+                  </button>
+                  <button type="button" class="chip theme-chip" data-theme="aurora">
+                    <span class="swatch swatch-aurora"></span>极光棱镜
+                  </button>
+                  <button type="button" class="chip theme-chip" data-theme="amber">
+                    <span class="swatch swatch-amber"></span>琥珀暖光
+                  </button>
                 </div>
               </div>
 
               <div class="menu-section">
-                <span class="menu-label">双语逐字歌词</span>
-                <div class="chip-group" data-group="lyrics">
-                  <button type="button" class="chip active" data-lyrics="inline">任务栏内歌词</button>
-                  <button type="button" class="chip" data-lyrics="floating">上方悬浮歌词</button>
-                  <button type="button" class="chip" data-lyrics="off">不显示歌词</button>
-                  <button type="button" class="chip active" id="toggle-trans-chip">中文翻译: 开</button>
+                <span class="menu-label">歌词显示 (逐字卡拉OK)</span>
+                <div class="menu-grid grid-3" data-group="lyrics">
+                  <button type="button" class="chip" data-lyrics="off">不显示</button>
+                  <button type="button" class="chip active" data-lyrics="inline">任务栏内</button>
+                  <button type="button" class="chip" data-lyrics="floating">上方悬浮</button>
+                </div>
+                <div class="menu-grid grid-2 menu-subgrid">
+                  <button type="button" class="chip active" id="toggle-trans-chip">双语翻译</button>
+                  <button type="button" class="chip active" id="toggle-dnd-chip">全屏 / 游戏免打扰</button>
+                </div>
+              </div>
+
+              <div class="menu-section menu-footer-actions">
+                <div class="menu-grid grid-2">
+                  <button type="button" class="chip" id="menu-drawer-toggle">音源抽屉</button>
+                  <button type="button" class="chip" id="menu-reset-btn">复位默认</button>
                 </div>
               </div>
             </aside>
 
             <!-- Desktop Hint -->
-            <div class="stage-hint">
-              <span>提示：点击封面切布局 · 点击/滚轮频谱切样式 · 滚轮歌名切媒体源 · 右键光条呼出控制面板</span>
+            <div class="stage-hint" id="stage-hint">
+              <span>提示：点击封面切布局 · 点击/滚轮频谱切样式 · 滚轮歌名切媒体源 · 右键光条呼出光学控制面板</span>
             </div>
 
             <!-- Simulated Windows 11 Taskbar -->
             <div class="win11-taskbar" id="win11-taskbar">
-              <!-- Left Blank Zone: LumenBar Docked Here -->
+              <!-- Left Blank Zone: LumenBar Docked Here (Unified Pill with Inline Drawer) -->
               <div class="taskbar-left-zone">
                 <div class="lumen-pill" id="lumen-pill" data-layout="standard" tabindex="0" title="右键打开光学控制面板">
                   <!-- Clockwise Optical Border Progress SVG -->
                   <svg class="border-progress-svg" id="border-progress-svg" aria-hidden="true">
-                    <rect class="border-track" x="1" y="1" rx="13" ry="13" />
+                    <rect class="border-track" id="border-track-rect" x="1" y="1" rx="13" ry="13" />
                     <rect class="border-fill" id="border-progress-rect" x="1" y="1" rx="13" ry="13" />
                   </svg>
 
@@ -229,7 +252,7 @@
                     <canvas id="hero-spectrum" width="240" height="56"></canvas>
                   </div>
 
-                  <!-- Micro Buttons: Spectrum Toggle (v0.3.0), Theme Dot, Drawer Toggle -->
+                  <!-- Micro Buttons: Spectrum Toggle, Layout Cycle, Drawer Toggle (+2 / <) -->
                   <div class="pill-micro-actions">
                     <button type="button" class="micro-btn active" id="btn-spectrum-toggle" aria-label="开关频谱显示" title="开启 / 关闭频谱显示">
                       <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -239,41 +262,38 @@
                         <line class="slash-line" x1="2.5" y1="2.5" x2="13.5" y2="13.5" />
                       </svg>
                     </button>
-                    <button type="button" class="micro-btn theme-dot-btn" id="btn-theme-cycle" aria-label="切换配色主题" title="切换动态取色 / 预设光学主题">
-                      <span class="theme-dot-swatch"></span>
-                    </button>
-                    <button type="button" class="micro-btn" id="btn-drawer-toggle" aria-label="展开多音源抽屉" title="展开 / 收起多音源音量抽屉">
-                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                        <line x1="3" y1="4.5" x2="13" y2="4.5" />
-                        <circle cx="6.5" cy="4.5" r="1.4" fill="currentColor" />
-                        <line x1="3" y1="8.5" x2="13" y2="8.5" />
-                        <circle cx="10.5" cy="8.5" r="1.4" fill="currentColor" />
-                        <line x1="3" y1="12.5" x2="13" y2="12.5" />
-                        <circle cx="5.5" cy="12.5" r="1.4" fill="currentColor" />
+                    <button type="button" class="micro-btn" id="btn-layout-cycle" aria-label="切换布局模式" title="切换布局模式">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2.5" y="3.5" width="11" height="9" rx="1.6" />
+                        <line x1="8.5" y1="3.5" x2="8.5" y2="12.5" />
                       </svg>
                     </button>
+                    <button type="button" class="micro-btn drawer-badge-btn" id="btn-drawer-toggle" aria-label="展开多音源抽屉" title="展开 / 收起任务栏内多音源抽屉">
+                      <span id="drawer-toggle-text">+2</span>
+                    </button>
                   </div>
-                </div>
 
-                <!-- Inline Multi-Source Audio Drawer -->
-                <div class="audio-drawer" id="audio-drawer" hidden aria-label="多音源音量控制抽屉">
-                  <div class="source-pill" data-app="netease" data-vol="82" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
-                    <div class="source-fill" style="width: 82%"></div>
-                    <button type="button" class="source-mute" aria-label="静音 网易云音乐">🔊</button>
-                    <span class="source-name">网易云</span>
-                    <span class="source-val">82%</span>
-                  </div>
-                  <div class="source-pill" data-app="chrome" data-vol="64" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
-                    <div class="source-fill" style="width: 64%"></div>
-                    <button type="button" class="source-mute" aria-label="静音 Chrome">🔊</button>
-                    <span class="source-name">Chrome</span>
-                    <span class="source-val">64%</span>
-                  </div>
-                  <div class="source-pill" data-app="discord" data-vol="45" title="左键拖动调音 · 点击图标静音 · 滚轮 ±5%">
-                    <div class="source-fill" style="width: 45%"></div>
-                    <button type="button" class="source-mute" aria-label="静音 Discord">🔊</button>
-                    <span class="source-name">Discord</span>
-                    <span class="source-val">45%</span>
+                  <!-- Inline Multi-Source Audio Drawer (Inside Pill, matching real LumenBar) -->
+                  <div class="audio-drawer" id="audio-drawer" hidden aria-label="多音源音量控制抽屉">
+                    <span class="drawer-divider" aria-hidden="true"></span>
+                    <div class="source-pill" data-app="netease" data-vol="82" title="左键拖动滑轨调音 · 点击静音 · 滚轮 ±5%">
+                      <div class="source-wash" style="width: 82%"></div>
+                      <span class="source-name">网易云音乐</span>
+                      <span class="source-val">82%</span>
+                      <div class="source-track"><div class="source-bar" style="width: 82%"></div></div>
+                    </div>
+                    <div class="source-pill" data-app="chrome" data-vol="64" title="左键拖动滑轨调音 · 点击静音 · 滚轮 ±5%">
+                      <div class="source-wash" style="width: 64%"></div>
+                      <span class="source-name">Chrome</span>
+                      <span class="source-val">64%</span>
+                      <div class="source-track"><div class="source-bar" style="width: 64%"></div></div>
+                    </div>
+                    <div class="drawer-theme-dots" aria-label="快捷光学配色圆点">
+                      <button type="button" class="t-dot t-dot-auto active" data-dot-theme="auto" title="封面动态取色"></button>
+                      <button type="button" class="t-dot t-dot-starlight" data-dot-theme="starlight" title="星夜流金"></button>
+                      <button type="button" class="t-dot t-dot-aurora" data-dot-theme="aurora" title="极光棱镜"></button>
+                      <button type="button" class="t-dot t-dot-amber" data-dot-theme="amber" title="琥珀暖光"></button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -453,7 +473,7 @@
     <section class="section" id="features">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">ARCHITECTURE & CRAFT</span>
+          <span class="eyebrow">ARCHITECTURE &amp; CRAFT</span>
           <h2>为桌面洁癖与细节控打造的原生工程</h2>
           <p>每一处交互、色彩与系统适配都直接面向 Windows 11 底层图形与音频管线编写。</p>
         </div>
@@ -461,7 +481,7 @@
         <div class="bento-grid">
           <article class="bento-card bento-span-2">
             <div class="bento-icon">⚡</div>
-            <h3>原生任务栏融合 · 多显示器 & 居中/居左自适应</h3>
+            <h3>原生任务栏融合 · 多显示器 &amp; 居中/居左自适应</h3>
             <p>自动通过 UIA 探测 Windows 11 居中或靠左任务栏的可用空白区域，支持 <strong>自动 / 左侧 / 右侧</strong> 停靠与多屏切换（<code>Shell_TrayWnd</code> + <code>Shell_SecondaryTrayWnd</code>），自动跟随深浅色与 DPI 缩放，并在全屏视频或游戏场景下提供可选免打扰避让。</p>
             <div class="tag-list">
               <span>DPI 感知</span>
@@ -473,7 +493,7 @@
 
           <article class="bento-card">
             <div class="bento-icon">🎛️</div>
-            <h3>3 种布局形态 & 280ms 平滑形变</h3>
+            <h3>3 种布局形态 &amp; 280ms 平滑形变</h3>
             <p>在 <strong>标准平铺</strong>、<strong>光学主角</strong>（平时聚焦封面与频谱，悬停丝滑展开控制区）与 <strong>极简紧凑</strong>（关闭频谱时自动扩展歌词宽度）之间无缝变形。</p>
           </article>
 
@@ -497,13 +517,13 @@
 
           <article class="bento-card">
             <div class="bento-icon">🖼️</div>
-            <h3>自定义背景图 & 光学流光边框</h3>
+            <h3>自定义背景图 &amp; 光学流光边框</h3>
             <p>支持任意本地图片（PNG / JPG / BMP / WebP）作为光条背景并调节 <code>20% ~ 95%</code> 浓度；播放进度化作顺时针流光轮廓沿圆角边框行进。</p>
           </article>
 
           <article class="bento-card">
             <div class="bento-icon">🌐</div>
-            <h3>中英双语 & 轻量更新检查</h3>
+            <h3>中英双语 &amp; 轻量更新检查</h3>
             <p>自动跟随系统语言或手动切换简体中文 / English；纯 Direct2D 实体不透明右键面板内置 GitHub Releases 轻量检查更新入口与开机自启开关。</p>
           </article>
 
